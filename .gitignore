@@ -1,0 +1,22 @@
+# Local binaries and release output
+/jadx-go
+/jadx-go.exe
+/*.test
+/*.test.exe
+/dist/
+/out/
+/tmp/
+
+# Generated profiles, coverage, fuzz artifacts, and mapping files
+/coverage.out
+/*.coverprofile
+/*.prof
+/*.pprof
+/*.jobf
+**/testdata/fuzz/
+
+# Local editor and OS files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

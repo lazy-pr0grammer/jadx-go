@@ -1,0 +1,221 @@
+name: jadx-go CI & Release
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'jadx-go/v*'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit & Integration Tests (with race detector)
+        run: go test -race -count=1 ./internal/... ./pkg/... ./cmd/...
+
+  dex-roundtrip:
+    name: Mandatory DEX Roundtrip Suite (javac + d8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: go.mod
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK & d8 (build-tools 35.0.0)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+
+      - name: Print Toolchain Versions & Run Mandatory Roundtrip Suite
+        shell: bash
+        env:
+          JADX_GO_REQUIRE_D8: '1'
+        run: |
+          set -euo pipefail
+          export JADX_GO_D8="${ANDROID_HOME}/build-tools/35.0.0/d8"
+          javac -version
+          java -version
+          "${JADX_GO_D8}" --version
+          go test -v -count=1 \
+            -run 'TestJadxCoreIntegrationCorpus|TestTryWithResourcesAndEnumSwitchRoundtrip|TestObfuscatedAndEncryptedRoundtrip|TestControlFlowFlatteningAndMBARoundtrip|TestRealWorldQualityFixesRoundtrip|TestMCPCFGDetectsAndUnflattensCFF' \
+            ./pkg/ir ./pkg/mcp | tee /tmp/roundtrip.log
+          if grep -E -- '--- SKIP:' /tmp/roundtrip.log; then
+            echo "ERROR: One or more mandatory roundtrip tests were skipped!" >&2
+            exit 1
+          fi
+
+  memory-gate:
+    name: <= 50 MiB Peak OS RSS Gates (48k APK + Workloads)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: go.mod
+
+      - name: Enforce <= 50 MiB Peak OS RSS CI Gates
+        run: go test -v -count=1 ./bench/...
+
+  fuzz-smoke:
+    name: Binary Parser Fuzz Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: go.mod
+
+      - name: Run Native Fuzz Targets (5s each)
+        run: |
+          go test -fuzz=FuzzDecodeBinaryXML -fuzztime=5s ./pkg/axml
+          go test -fuzz=FuzzParseARSC -fuzztime=5s ./pkg/axml
+          go test -fuzz=FuzzParseDEX -fuzztime=5s ./pkg/dex
+          go test -fuzz=FuzzDecompileClass -fuzztime=5s ./pkg/jvm
+          go test -fuzz=FuzzKotlinMetadata -fuzztime=5s ./pkg/ir
+
+  cross-build:
+    name: Package & Verify 6-Target Release Archives
+    needs: [ test, dex-roundtrip, memory-gate, fuzz-smoke ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: go.mod
+
+      - name: Build, Package, Smoke-Test & Checksum Release Archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          strip_version() {
+            local v="$1"
+            v="${v#jadx-go/}"
+            v="${v#v}"
+            printf '%s' "$v"
+          }
+          # Self-test both supported tag patterns
+          test "$(strip_version 'jadx-go/v0.9.0-preview')" = "0.9.0-preview"
+          test "$(strip_version 'v0.9.0-preview')" = "0.9.0-preview"
+
+          VERSION="$(strip_version "${GITHUB_REF_NAME:-0.9.0-preview}")"
+          if [[ "${GITHUB_REF:-}" != refs/tags/* ]]; then
+            VERSION="0.9.0-preview"
+          fi
+          rm -rf dist
+          mkdir -p dist/stage
+
+          for target in \
+            "linux/amd64" "linux/arm64" \
+            "darwin/amd64" "darwin/arm64" \
+            "windows/amd64" "windows/arm64"; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            EXT=""
+            if [ "$GOOS" = "windows" ]; then EXT=".exe"; fi
+            STAGE="dist/stage/jadx-go_${VERSION}_${GOOS}_${GOARCH}"
+            mkdir -p "$STAGE"
+            BIN="${STAGE}/jadx-go${EXT}"
+            echo "Building ${BIN}..."
+            CGO_ENABLED=0 GOOS="$GOOS" GOARCH="$GOARCH" \
+              go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o "$BIN" ./cmd/jadx-go
+            cp README.md CHANGELOG.md LICENSE NOTICE "$STAGE/"
+            if [ "$GOOS" = "windows" ]; then
+              (cd "$STAGE" && zip -q "../../jadx-go_${VERSION}_${GOOS}_${GOARCH}.zip" "jadx-go${EXT}" README.md CHANGELOG.md LICENSE NOTICE)
+            else
+              tar -C "$STAGE" -czf "dist/jadx-go_${VERSION}_${GOOS}_${GOARCH}.tar.gz" "jadx-go${EXT}" README.md CHANGELOG.md LICENSE NOTICE
+            fi
+          done
+
+          # Smoke-test the native linux/amd64 binary (--version, small decompile, MCP initialize)
+          NATIVE_BIN="dist/stage/jadx-go_${VERSION}_linux_amd64/jadx-go"
+          test "$("$NATIVE_BIN" --version)" = "jadx-go ${VERSION}"
+          "$NATIVE_BIN" -d /tmp/smoke-out testdata/fixtures/hello.dex
+          MCP_OUT="$(printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1.0"}}}\n' | "$NATIVE_BIN" --mcp)"
+          grep -q '"protocolVersion"' <<< "$MCP_OUT"
+
+          rm -rf dist/stage
+          (cd dist && sha256sum jadx-go_* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          ls -lh dist/
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jadx-go-binaries
+          path: dist/
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/jadx-go/v')
+    needs: [ cross-build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: jadx-go-binaries
+          path: dist
+
+      - name: Verify Checksums & Detect Prerelease
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          generate_release_notes: true
+          files: |
+            dist/jadx-go_*.tar.gz
+            dist/jadx-go_*.zip
+            dist/SHA256SUMS
