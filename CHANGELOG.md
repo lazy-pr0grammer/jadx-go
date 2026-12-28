@@ -23,6 +23,10 @@ First preview release of **`jadx-go`** — a standalone, zero-dependency, stream
   - Upgraded `get_call_graph` to prototype-keyed nodes (`Class.method(Params):Ret`), `match_mode` (`auto`/`exact`/`substring`), and explicit `truncated` / `known_omissions` metadata.
   - Added `offset`/`next_offset` pagination to `list_resources`, bounded top-K selection to `list_classes`, explicit `analysis_scope`/`heuristic`/`evidence_location`/`confidence`/`rationale` metadata to `security_scan` & `get_app_intel`, JVM/Smali support for navigation/decompilation tools, and consistent `unsupported_for_target` errors.
 
+### Benchmarking
+- **jadx vs jadx-go Huge-APK Benchmark (`bench/cmd/jadxbench`, `bench/results/`)**: Added a head-to-head comparison harness that generates multi-DEX synthetic APKs (10k/50k/100k classes, 4 methods each), warm-caches both decompilers, alternates measured runs, verifies one `.java` file per class, and reports median wall time + peak OS RSS. jadx-go `0.9.0-preview` measured 0.21s / 0.96s / 1.86s at 10k/50k/100k classes (22/25/33 MiB RSS) vs Java JADX `dev` 2.41s / 4.79s / 7.55s (1010/2153/2998 MiB RSS) on the same machine. See `README.md` and `bench/results/jadx-vs-jadxgo.md`.
+- **Spec-compliant Synthetic DEX (`bench/synthdex.go`)**: Extracted the synthetic DEX/APK builder out of the test file and added the required `map_list` section so Java JADX can parse the generated fixtures, not just jadx-go.
+
 ### Core Capabilities
 - **Cross-Platform Zero-Copy `mmap` (`linux`, `darwin`, `windows` × `amd64`, `arm64`)** and embedded Android API 37 `core.jcst.gz` (`//go:embed`, ~494 KiB).
 - **Malicious-Archive & Binary-Parser Security Hardening (`pkg/security`)**: Zip-Slip `SafeJoin`, Windows reserved-name `SanitizeRelPath`, zip-bomb caps, case-insensitive `_cN` collision protection, and 5 native Go fuzz targets.

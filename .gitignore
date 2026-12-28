@@ -20,3 +20,6 @@
 /.vscode/
 .DS_Store
 Thumbs.db
+
+# Per-run benchmark logs (summary reports are committed)
+/bench/results/runs/

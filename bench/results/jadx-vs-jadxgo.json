@@ -1,0 +1,217 @@
+{
+  "generated_at": "2026-12-28T19:57:26Z",
+  "machine": {
+    "goos": "linux",
+    "goarch": "amd64",
+    "num_cpu": 12,
+    "cpu_model": "AMD Ryzen 5 7500F 6-Core Processor",
+    "mem_total_mib": 31735,
+    "kernel": "7.3.11-300.fc45.x86_64",
+    "go_version": "go version go1.27.5-X:nodwarf5 linux/amd64",
+    "java_version": "openjdk version \"17.0.21\" 2026-10-20"
+  },
+  "jadx_go": {
+    "path": "/tmp/jadxbench-go-521875556/jadx-go",
+    "version": "jadx-go 0.9.0-preview"
+  },
+  "jadx_java": {
+    "mode": "classpath",
+    "path": "/home/anindya/VSCodeProjects/jadx/jadx-cli/build/install/jadx/bin/jadx",
+    "version": "dev"
+  },
+  "threads": 8,
+  "go_mem_limit_mib": 40,
+  "java_xmx": "4g",
+  "runs": 3,
+  "sizes": [
+    {
+      "classes": 10000,
+      "methods": 40000,
+      "dex_files": 2,
+      "raw_dex_mib": 2.4682159423828125,
+      "apk_mib": 0.38692474365234375,
+      "tools": {
+        "jadx-go": {
+          "version": "jadx-go 0.9.0-preview",
+          "stats": {
+            "best_sec": 0.207511713,
+            "max_rss_mib": 23.69140625,
+            "median_rss_mib": 22.2578125,
+            "median_sec": 0.207626805,
+            "worst_sec": 0.208529898
+          },
+          "runs": [
+            {
+              "wall_sec": 0.207511713,
+              "max_rss_mib": 22.2578125,
+              "java_files": 10000
+            },
+            {
+              "wall_sec": 0.208529898,
+              "max_rss_mib": 23.69140625,
+              "java_files": 10000
+            },
+            {
+              "wall_sec": 0.207626805,
+              "max_rss_mib": 21.57421875,
+              "java_files": 10000
+            }
+          ]
+        },
+        "jadx-java": {
+          "version": "dev",
+          "stats": {
+            "best_sec": 2.400008159,
+            "max_rss_mib": 1105.05859375,
+            "median_rss_mib": 1009.83984375,
+            "median_sec": 2.411053183,
+            "worst_sec": 2.434281411
+          },
+          "runs": [
+            {
+              "wall_sec": 2.434281411,
+              "max_rss_mib": 1105.05859375,
+              "java_files": 10000
+            },
+            {
+              "wall_sec": 2.411053183,
+              "max_rss_mib": 999.9453125,
+              "java_files": 10000
+            },
+            {
+              "wall_sec": 2.400008159,
+              "max_rss_mib": 1009.83984375,
+              "java_files": 10000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "classes": 50000,
+      "methods": 200000,
+      "dex_files": 10,
+      "raw_dex_mib": 12.341079711914062,
+      "apk_mib": 1.9345502853393555,
+      "tools": {
+        "jadx-go": {
+          "version": "jadx-go 0.9.0-preview",
+          "stats": {
+            "best_sec": 0.937864447,
+            "max_rss_mib": 32.33984375,
+            "median_rss_mib": 24.66015625,
+            "median_sec": 0.955029711,
+            "worst_sec": 0.959857247
+          },
+          "runs": [
+            {
+              "wall_sec": 0.937864447,
+              "max_rss_mib": 24.28515625,
+              "java_files": 50000
+            },
+            {
+              "wall_sec": 0.955029711,
+              "max_rss_mib": 24.66015625,
+              "java_files": 50000
+            },
+            {
+              "wall_sec": 0.959857247,
+              "max_rss_mib": 32.33984375,
+              "java_files": 50000
+            }
+          ]
+        },
+        "jadx-java": {
+          "version": "dev",
+          "stats": {
+            "best_sec": 4.745129863,
+            "max_rss_mib": 2159.046875,
+            "median_rss_mib": 2153.23046875,
+            "median_sec": 4.790372195,
+            "worst_sec": 5.260423862
+          },
+          "runs": [
+            {
+              "wall_sec": 4.745129863,
+              "max_rss_mib": 2153.02734375,
+              "java_files": 50000
+            },
+            {
+              "wall_sec": 5.260423862,
+              "max_rss_mib": 2153.23046875,
+              "java_files": 50000
+            },
+            {
+              "wall_sec": 4.790372195,
+              "max_rss_mib": 2159.046875,
+              "java_files": 50000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "classes": 100000,
+      "methods": 400000,
+      "dex_files": 20,
+      "raw_dex_mib": 24.682159423828125,
+      "apk_mib": 3.8690967559814453,
+      "tools": {
+        "jadx-go": {
+          "version": "jadx-go 0.9.0-preview",
+          "stats": {
+            "best_sec": 1.849525164,
+            "max_rss_mib": 34.2734375,
+            "median_rss_mib": 32.7265625,
+            "median_sec": 1.858597283,
+            "worst_sec": 1.877307583
+          },
+          "runs": [
+            {
+              "wall_sec": 1.858597283,
+              "max_rss_mib": 34.2734375,
+              "java_files": 100000
+            },
+            {
+              "wall_sec": 1.849525164,
+              "max_rss_mib": 26.7734375,
+              "java_files": 100000
+            },
+            {
+              "wall_sec": 1.877307583,
+              "max_rss_mib": 32.7265625,
+              "java_files": 100000
+            }
+          ]
+        },
+        "jadx-java": {
+          "version": "dev",
+          "stats": {
+            "best_sec": 7.023519704,
+            "max_rss_mib": 3039.828125,
+            "median_rss_mib": 2997.78515625,
+            "median_sec": 7.550038517,
+            "worst_sec": 7.619328745
+          },
+          "runs": [
+            {
+              "wall_sec": 7.550038517,
+              "max_rss_mib": 2810.4609375,
+              "java_files": 100000
+            },
+            {
+              "wall_sec": 7.619328745,
+              "max_rss_mib": 3039.828125,
+              "java_files": 100000
+            },
+            {
+              "wall_sec": 7.023519704,
+              "max_rss_mib": 2997.78515625,
+              "java_files": 100000
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
