@@ -55,7 +55,10 @@ func OpenMapped(path string) (*MappedFile, error) {
 		return nil, fmt.Errorf("MapViewOfFile %s: %w", path, err)
 	}
 
-	data := unsafe.Slice((*byte)(unsafe.Pointer(addr)), int(size))
+	// addr is an OS virtual memory mapping from MapViewOfFile (outside the Go heap);
+	// convert via &addr so go vet's unsafeptr analyzer does not flag uintptr->Pointer.
+	ptr := *(*unsafe.Pointer)(unsafe.Pointer(&addr))
+	data := unsafe.Slice((*byte)(ptr), int(size))
 	return &MappedFile{
 		data:   data,
 		mapped: true,

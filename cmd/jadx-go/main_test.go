@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -187,6 +188,9 @@ func TestExtractAPKResourcesDetectsOversizedMalformedAndUnwritable(t *testing.T)
 func TestCLICorruptArchivesAndGradleExportErrors(t *testing.T) {
 	tmp := t.TempDir()
 	bin := filepath.Join(tmp, "jadx-go-cli")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("go build failed: %v\n%s", err, string(out))
 	}

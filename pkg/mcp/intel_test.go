@@ -12,8 +12,8 @@ import (
 )
 
 func TestMCPIntelCFGCallGraphAndSmali(t *testing.T) {
-	sampleAPK := filepath.Join("..", "..", "testdata", "fixtures", "small.apk")
-	helloDex := filepath.Join("..", "..", "testdata", "fixtures", "hello.dex")
+	sampleAPK := filepath.ToSlash(filepath.Join("..", "..", "testdata", "fixtures", "small.apk"))
+	helloDex := filepath.ToSlash(filepath.Join("..", "..", "testdata", "fixtures", "hello.dex"))
 
 	srv, err := NewServer(Config{})
 	if err != nil {

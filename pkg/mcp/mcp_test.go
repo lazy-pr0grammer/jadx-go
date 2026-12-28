@@ -49,7 +49,7 @@ func toolResultText(t *testing.T, r rpcResponse) (string, bool) {
 }
 
 func TestMCPStdioLifecycleAndAllTools(t *testing.T) {
-	sampleAPK := filepath.Join("..", "..", "testdata", "fixtures", "small.apk")
+	sampleAPK := filepath.ToSlash(filepath.Join("..", "..", "testdata", "fixtures", "small.apk"))
 
 	srv, err := NewServer(Config{})
 	if err != nil {
@@ -165,7 +165,7 @@ func TestMCPStdioLifecycleAndAllTools(t *testing.T) {
 	}
 
 	// Test decompile_method against hello.dex (HelloWorld.main)
-	helloDex := filepath.Join("..", "..", "testdata", "fixtures", "hello.dex")
+	helloDex := filepath.ToSlash(filepath.Join("..", "..", "testdata", "fixtures", "hello.dex"))
 	mReqs := []string{
 		`{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"load_target","arguments":{"path":"` + helloDex + `"}}}`,
 		`{"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"decompile_method","arguments":{"class_name":"HelloWorld","method_name":"main","param_count":1}}}`,

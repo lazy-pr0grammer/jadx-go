@@ -471,6 +471,9 @@ func TestLargeMultiDexAPKMemoryBudget(t *testing.T) {
 	apkPath := filepath.Join(tmp, "large-10dex.apk")
 	outDir := filepath.Join(tmp, "out")
 	binPath := filepath.Join(tmp, "jadx-go-bench")
+	if runtime.GOOS == "windows" {
+		binPath += ".exe"
+	}
 
 	const (
 		numDex        = 12
@@ -527,6 +530,9 @@ func TestLargeMultiDexAPKMemoryBudget(t *testing.T) {
 func TestWorkloadMemoryBudgets(t *testing.T) {
 	tmp := t.TempDir()
 	binPath := filepath.Join(tmp, "jadx-go-workloads")
+	if runtime.GOOS == "windows" {
+		binPath += ".exe"
+	}
 	buildCmd := exec.Command("go", "build", "-o", binPath, "../cmd/jadx-go")
 	if out, err := buildCmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build failed: %v\n%s", err, string(out))

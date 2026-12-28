@@ -183,6 +183,7 @@ func (cg *ClassCodegen) analyzeAnonCandidate(cd dex.ClassDef, clsDesc, parentDes
 	}
 	BuildSSA(mir)
 	InferTypes(mir)
+	CleanKotlinIntrinsics(mir)
 
 	paramIdxBySSA := make(map[int32]int, len(mir.Params))
 	for i, pid := range mir.Params {
@@ -202,13 +203,30 @@ func (cg *ClassCodegen) analyzeAnonCandidate(cd dex.ClassDef, clsDesc, parentDes
 			ins.Op == OpConstStr || ins.Op == OpConstNull || ins.Op == OpConstClass {
 			continue
 		}
+		if (ins.Op == OpMove || ins.Op == OpCheckCast) && len(ins.Args) == 1 {
+			if ins.Args[0].SSA == mir.ThisVar {
+				continue
+			}
+			if _, ok := resolveAnonCtorParam(mir, ins.Args[0].SSA, paramIdxBySSA); ok {
+				continue
+			}
+			return nil
+		}
+		// JDK 18+/21 javac inserts `Objects.requireNonNull(this$0)` (or `this$0.getClass()`)
+		// inside inner/anonymous class constructors before assigning synthetic `this$0`.
+		if ins.Op == OpInvoke && len(ins.Args) == 1 && isAnonCtorNullCheck(ins) {
+			if _, ok := resolveAnonCtorParam(mir, ins.Args[0].SSA, paramIdxBySSA); ok {
+				continue
+			}
+			return nil
+		}
 		if ins.Op == OpInstancePut && ins.FieldRef.Class == clsDesc && len(ins.Args) == 2 && ins.Args[0].SSA == mir.ThisVar {
 			fname := ins.FieldRef.Name
 			ftype, isSynth := synthFields[fname]
 			if !isSynth {
 				return nil // non-synthetic field initialization inside <init> -> don't inline
 			}
-			pIdx, ok := paramIdxBySSA[ins.Args[1].SSA]
+			pIdx, ok := resolveAnonCtorParam(mir, ins.Args[1].SSA, paramIdxBySSA)
 			if !ok {
 				return nil
 			}
@@ -223,7 +241,7 @@ func (cg *ClassCodegen) analyzeAnonCandidate(cd dex.ClassDef, clsDesc, parentDes
 			seenSuper = true
 			for ai := 1; ai < len(ins.Args); ai++ {
 				aSSA := ins.Args[ai].SSA
-				if pIdx, ok := paramIdxBySSA[aSSA]; ok {
+				if pIdx, ok := resolveAnonCtorParam(mir, aSSA, paramIdxBySSA); ok {
 					superArgs = append(superArgs, anonSuperArg{FromParam: true, ParamIdx: pIdx})
 					continue
 				}
@@ -293,6 +311,43 @@ func (cg *ClassCodegen) analyzeAnonCandidate(cd dex.ClassDef, clsDesc, parentDes
 		OuterThisField: outerThisField,
 		SuperArgs:      superArgs,
 	}
+}
+
+func isAnonCtorNullCheck(ins *Insn) bool {
+	if ins == nil || ins.Op != OpInvoke || len(ins.Args) != 1 {
+		return false
+	}
+	if ins.InvokeKind == InvokeStatic && ins.MethodRef.Class == "Ljava/util/Objects;" && ins.MethodRef.Name == "requireNonNull" {
+		return true
+	}
+	if ins.InvokeKind == InvokeVirtual && ins.MethodRef.Class == "Ljava/lang/Object;" && ins.MethodRef.Name == "getClass" {
+		return true
+	}
+	return false
+}
+
+func resolveAnonCtorParam(mir *MethodIR, ssaID int32, paramIdxBySSA map[int32]int) (int, bool) {
+	cur := ssaID
+	for depth := 0; depth < 6; depth++ {
+		if pIdx, ok := paramIdxBySSA[cur]; ok {
+			return pIdx, true
+		}
+		v := mir.Var(cur)
+		if v == nil || v.DefInsn == nil {
+			return 0, false
+		}
+		def := v.DefInsn
+		switch {
+		case (def.Op == OpMove || def.Op == OpCheckCast) && len(def.Args) == 1:
+			cur = def.Args[0].SSA
+		case def.Op == OpInvoke && def.InvokeKind == InvokeStatic &&
+			def.MethodRef.Class == "Ljava/util/Objects;" && def.MethodRef.Name == "requireNonNull" && len(def.Args) == 1:
+			cur = def.Args[0].SSA
+		default:
+			return 0, false
+		}
+	}
+	return 0, false
 }
 
 func isAnonymousClassDesc(desc string) bool {

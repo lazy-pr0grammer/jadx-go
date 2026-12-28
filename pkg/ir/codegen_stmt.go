@@ -619,6 +619,9 @@ func (mc *methodCodegen) emitBlock(w *bytes.Buffer, r *Region, indent string, is
 		case OpNop, OpPhi, OpGoto, OpIf, OpSwitch, OpMoveException:
 			continue
 		case OpReturn:
+			if mc.m.Method.Name == "<clinit>" && len(ins.Args) == 0 {
+				continue
+			}
 			if isLastTopLevel && idx == lastLiveIdx && len(ins.Args) == 0 && len(r.PhiMoves) == 0 {
 				continue
 			}
